@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>نموذج تقرير المناوبة</title>
+  <style>
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background: #f4f8f6;
+      margin: 0;
+      padding: 10px;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h2 {
+      text-align: center;
+      color: #1c6b42;
+      margin-bottom: 20px;
+    }
+    label {
+      font-weight: bold;
+      margin-top: 12px;
+      display: block;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    textarea { resize: vertical; }
+    .radio-group { display: flex; gap: 15px; margin-top: 6px; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-top: 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn-add { background: #007bff; }
+    .btn-send { background: #28a745; }
+    .alert-row { display: flex; gap: 8px; margin-top: 6px; }
+    .alert-row input { flex: 1; }
+    .btn-remove {
+      background: #dc3545;
+      border: none;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    @media (max-width:600px){
+      .container{padding:15px;}
+      input, textarea{font-size:16px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>نموذج تقرير المناوبة</h2>
+
+    <form id="shiftForm" onsubmit="return false;">
+      <label>التاريخ:</label>
+      <input type="date" id="date" readonly>
+
+      <label>الفترة:</label>
+      <div class="radio-group">
+        <label><input type="radio" name="shift" value="صباحية" checked> صباحية</label>
+        <label><input type="radio" name="shift" value="مسائية"> مسائية</label>
+      </div>
+
+      <label>عدد الفرق الأساسية:</label>
+      <input type="number" id="mainTeams">
+
+      <label>عدد فرق الأوفر لاب:</label>
+      <input type="number" id="overlapTeams">
+
+      <label>عدد الفرق غير المتوفرة:</label>
+      <input type="number" id="unavailableTeams">
+
+      <label>السبب:</label>
+      <input type="text" id="reason">
+
+      <label>بلاغات التدخل:</label>
+      <div id="alerts">
+        <div class="alert-row">
+          <input type="text" name="alert[]" placeholder="أدخل بلاغ">
+        </div>
+      </div>
+      <button type="button" class="btn btn-add" id="addAlert">إضافة بلاغ</button>
+
+      <label>عدد المركبات العاملة:</label>
+      <input type="number" id="workingVehicles">
+
+      <label>عدد مركبات الاحتياط:</label>
+      <input type="number" id="reserveVehicles">
+
+      <label>عدد المركبات المتعطلة:</label>
+      <input type="number" id="brokenVehicles">
+
+      <label>ملاحظات المركبات المتعطلة وموقعها:</label>
+      <input type="text" id="brokenNotes">
+
+      <label>ملاحظات عامة:</label>
+      <textarea id="generalNotes"></textarea>
+
+      <label>عدد الفرق المنجزة للتشييك اليومي:</label>
+      <input type="number" id="dailyCheckTeams">
+
+      <label>سبب عدم التشييك:</label>
+      <input type="text" id="noCheckReason">
+
+      <label>ملاحظات ونواقص التشييك:</label>
+      <textarea id="checkNotes"></textarea>
+
+      <label>أسماء المناوبين:</label>
+      <input type="text" id="staff1" placeholder="1">
+      <input type="text" id="staff2" placeholder="2">
+
+      <button type="button" class="btn btn-send" id="sendReport">إرسال التقرير</button>
+    </form>
+  </div>
+
+  <script>
+    // ضبط التاريخ
+    document.getElementById("date").value = new Date().toISOString().split('T')[0];
+
+    // زر إضافة بلاغ
+    document.getElementById("addAlert").addEventListener("click", function(){
+      const alerts = document.getElementById("alerts");
+      const row = document.createElement("div");
+      row.className = "alert-row";
+      row.innerHTML = `
+        <input type="text" name="alert[]" placeholder="أدخل بلاغ">
+        <button type="button" class="btn-remove">حذف</button>
+      `;
+      row.querySelector(".btn-remove").addEventListener("click", function(){
+        row.remove();
+      });
+      alerts.appendChild(row);
+    });
+
+    // زر إرسال
+    document.getElementById("sendReport").addEventListener("click", function(){
+      const date = document.getElementById("date").value;
+      const shift = document.querySelector('input[name="shift"]:checked').value;
+      const mainTeams = document.getElementById("mainTeams").value;
+      const overlapTeams = document.getElementById("overlapTeams").value;
+      const unavailableTeams = document.getElementById("unavailableTeams").value;
+      const reason = document.getElementById("reason").value;
+      const alerts = Array.from(document.getElementsByName("alert[]"))
+                          .map(a => a.value.trim())
+                          .filter(a => a !== "")
+                          .map(a => "- " + a)
+                          .join("\n");
+      const workingVehicles = document.getElementById("workingVehicles").value;
+      const reserveVehicles = document.getElementById("reserveVehicles").value;
+      const brokenVehicles = document.getElementById("brokenVehicles").value;
+      const brokenNotes = document.getElementById("brokenNotes").value;
+      const generalNotes = document.getElementById("generalNotes").value;
+      const dailyCheckTeams = document.getElementById("dailyCheckTeams").value;
+      const noCheckReason = document.getElementById("noCheckReason").value;
+      const checkNotes = document.getElementById("checkNotes").value;
+      const staff1 = document.getElementById("staff1").value;
+      const staff2 = document.getElementById("staff2").value;
+
+      const msg = 
+`تقرير المناوبة
+التاريخ: ${date}
+الفترة: ${shift}
+
+عدد الفرق الأساسية: ${mainTeams}
+عدد فرق الأوفر لاب: ${overlapTeams}
+عدد الفرق غير المتوفرة: ${unavailableTeams}
+السبب: ${reason}
+
+بلاغات التدخل:
+${alerts || "لا يوجد"}
+
+عدد المركبات العاملة: ${workingVehicles}
+عدد مركبات الاحتياط: ${reserveVehicles}
+عدد المركبات المتعطلة: ${brokenVehicles}
+ملاحظات الأعطال: ${brokenNotes}
+
+ملاحظات عامة: ${generalNotes}
+
+عدد الفرق المنجزة للتشييك اليومي: ${dailyCheckTeams}
+سبب عدم التشييك: ${noCheckReason}
+ملاحظات ونواقص التشييك: ${checkNotes}
+
+أسماء المناوبين:
+1- ${staff1}
+2- ${staff2}`;
+
+      const url = "https://wa.me/?text=" + encodeURIComponent(msg);
+      window.open(url, "_blank");
+    });
+  </script>
+</body>
+</html>
